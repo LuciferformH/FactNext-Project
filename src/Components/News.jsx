@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import Weather from './Weather'
 import Calendar from './Calendar'
 import './News.css'
-import userImg from '../assets/images/user1.png'
+import userImg from '../assets/images/uploadFile.png'
 import noImg from '../assets/images/no-img.png'
 import blogImg1 from '../assets/images/blog1.jpg'
 import blogImg2 from '../assets/images/blog2.jpg'
@@ -12,6 +12,7 @@ import axios from 'axios'
 import NewsModal from './NewsModal'
 import Bookmarks from './Bookmarks'
 import BlogsModal from './BlogsModal'
+import * as bookmarkApi from '../services/bookmarkApi'
 
 const categories = [
   'general',
@@ -58,8 +59,14 @@ const News = ({ onShowBlogs, blogs, onEditBlog, onDeleteBlog }) => {
       setHeadline(fetchedNews[0])
       setNews(fetchedNews.slice(1, 7))
 
-      const savedBookmarks = JSON.parse(localStorage.getItem('bookmarks')) || []
-      setBookmarks(savedBookmarks)
+      // Fetch bookmarks from API
+      try {
+        const savedBookmarks = await bookmarkApi.getBookmarks()
+        setBookmarks(savedBookmarks)
+      } catch (error) {
+        console.error('Failed to fetch bookmarks:', error)
+        setBookmarks([])
+      }
     }
 
     fetchNews()
@@ -81,14 +88,26 @@ const News = ({ onShowBlogs, blogs, onEditBlog, onDeleteBlog }) => {
     setShowModal(true)
   }
 
-  const handleBookmarkClick = (article) => {
-    setBookmarks((prevBookmarks) => {
-      const updatedBookmarks = prevBookmarks.find((bookmark) => bookmark.title === article.title)
-        ? prevBookmarks.filter((bookmark) => bookmark.title !== article.title)
-        : [...prevBookmarks, article]
-      localStorage.setItem('bookmarks', JSON.stringify(updatedBookmarks))
-      return updatedBookmarks
-    })
+  const handleBookmarkClick = async (article) => {
+    try {
+      // Check if article is already bookmarked
+      const existingBookmark = bookmarks.find((bookmark) => bookmark.title === article.title)
+      
+      if (existingBookmark) {
+        // Remove bookmark
+        await bookmarkApi.deleteBookmark(existingBookmark.id)
+      } else {
+        // Add bookmark
+        await bookmarkApi.addBookmark(article)
+      }
+      
+      // Refresh bookmarks list
+      const updatedBookmarks = await bookmarkApi.getBookmarks()
+      setBookmarks(updatedBookmarks)
+    } catch (error) {
+      console.error('Failed to toggle bookmark:', error)
+      alert('Failed to update bookmark. Please try again.')
+    }
   }
 
   const handleBlogClick = (blog) => {
@@ -104,7 +123,7 @@ const News = ({ onShowBlogs, blogs, onEditBlog, onDeleteBlog }) => {
   return (
     <div className="news">
       <header className="news-header">
-        <h1 className="logo">News & Blogs</h1>
+        <h1 className="logo">FactNest</h1>
         <div className="search-bar">
           <form onSubmit={handleSearch}>
             <input
@@ -122,8 +141,8 @@ const News = ({ onShowBlogs, blogs, onEditBlog, onDeleteBlog }) => {
       <div className="news-content">
         <div className="navbar">
           <div className="user" onClick={onShowBlogs}>
-            <img src={userImg} alt="User Image" />
-            <p>Ayush's Blog</p>
+            <img src={userImg} alt="User Image"/>
+            <p>Create Blogs ➕</p>
           </div>
           <nav className="categories">
             <h1 className="nav-heading">Categories</h1>
@@ -197,13 +216,24 @@ const News = ({ onShowBlogs, blogs, onEditBlog, onDeleteBlog }) => {
           bookmarks={bookmarks}
           onClose={() => setShowBookmarksModal(false)}
           onSelectArticle={handleArticleClick}
-          onDeleteBookmark={handleBookmarkClick}
+          onDeleteBookmark={async (article) => {
+            try {
+              if (article.id) {
+                await bookmarkApi.deleteBookmark(article.id)
+                const updatedBookmarks = await bookmarkApi.getBookmarks()
+                setBookmarks(updatedBookmarks)
+              }
+            } catch (error) {
+              console.error('Failed to delete bookmark:', error)
+              alert('Failed to delete bookmark. Please try again.')
+            }
+          }}
         />
         <div className="my-blogs">
           <h1 className="my-blogs-heading">My Blogs</h1>
           <div className="blog-posts">
             {blogs.map((blog, index) => (
-              <div key={index} className="blog-post" onClick={() => handleBlogClick(blog)}>
+              <div key={blog.id || index} className="blog-post" onClick={() => handleBlogClick(blog)}>
                 <img src={blog.image || noImg} alt={blog.title} />
                 <h3>{blog.title}</h3>
                 <div className="post-buttons">
@@ -234,9 +264,9 @@ const News = ({ onShowBlogs, blogs, onEditBlog, onDeleteBlog }) => {
       </div>
       <footer className="news-footer">
         <p>
-          <span>News & Blogs App</span>
+          <span>FactNest</span>
         </p>
-        <p>&copy; All Right Reserved. By Ayush Verma</p>
+        <p>&copy; All Right Reserved. By FactNest</p>
       </footer>
     </div>
   )

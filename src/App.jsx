@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import News from './Components/News'
 import Blogs from './Components/Blogs'
+import * as blogApi from './services/blogApi'
 
 const App = () => {
   const [showNews, setShowNews] = useState(true)
@@ -8,22 +9,43 @@ const App = () => {
   const [blogs, setBlogs] = useState([])
   const [selectedPost, setSelectedPost] = useState(null)
   const [isEditing, setIsEditing] = useState(false)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    const savedBlogs = JSON.parse(localStorage.getItem('blogs')) || []
-    setBlogs(savedBlogs)
+    const fetchBlogs = async () => {
+      try {
+        setLoading(true)
+        const fetchedBlogs = await blogApi.getBlogs()
+        setBlogs(fetchedBlogs)
+      } catch (error) {
+        console.error('Failed to fetch blogs:', error)
+        setBlogs([])
+      } finally {
+        setLoading(false)
+      }
+    }
+    fetchBlogs()
   }, [])
 
-  const handleCreateBlog = (newBlog, isEdit) => {
-    setBlogs((prevBlogs) => {
-      const updatedBlogs = isEdit
-        ? prevBlogs.map((blog) => (blog === selectedPost ? newBlog : blog))
-        : [...prevBlogs, newBlog]
-      localStorage.setItem('blogs', JSON.stringify(updatedBlogs))
-      return updatedBlogs
-    })
-    setIsEditing(false)
-    setSelectedPost(null)
+  const handleCreateBlog = async (newBlog, isEdit) => {
+    try {
+      if (isEdit && selectedPost?.id) {
+        // Update existing blog
+        const updatedBlog = await blogApi.updateBlog(selectedPost.id, newBlog)
+        setBlogs((prevBlogs) =>
+          prevBlogs.map((blog) => (blog.id === selectedPost.id ? updatedBlog : blog))
+        )
+      } else {
+        // Create new blog
+        const createdBlog = await blogApi.createBlog(newBlog)
+        setBlogs((prevBlogs) => [...prevBlogs, createdBlog])
+      }
+      setIsEditing(false)
+      setSelectedPost(null)
+    } catch (error) {
+      console.error('Failed to save blog:', error)
+      alert('Failed to save blog. Please try again.')
+    }
   }
 
   const handleEditBlog = (blog) => {
@@ -33,12 +55,18 @@ const App = () => {
     setShowBlogs(true)
   }
 
-  const handleDeleteBlog = (blogToDelete) => {
-    setBlogs((prevBlogs) => {
-      const updatedBlogs = prevBlogs.filter((blog) => blog !== blogToDelete)
-      localStorage.setItem('blogs', JSON.stringify(updatedBlogs))
-      return updatedBlogs
-    })
+  const handleDeleteBlog = async (blogToDelete) => {
+    if (!blogToDelete.id) {
+      console.error('Blog ID is missing')
+      return
+    }
+    try {
+      await blogApi.deleteBlog(blogToDelete.id)
+      setBlogs((prevBlogs) => prevBlogs.filter((blog) => blog.id !== blogToDelete.id))
+    } catch (error) {
+      console.error('Failed to delete blog:', error)
+      alert('Failed to delete blog. Please try again.')
+    }
   }
 
   const handleShowBlogs = () => {
@@ -79,16 +107,7 @@ const App = () => {
 
 export default App
 
-// npm install react react-dom
-// npm install react-icons
-// npm install @fortawesome/fontawesome-free boxicons
-// npm install axios
-// npm install react-modal
-// npm install react-icons
-// npm install boxicons
-// npm install @fortawesome/react-fontawesome @fortawesome/free-solid-svg-icons
-// npm install react-router-dom
-// npm install vite
 
-// npm hello
+
+
 

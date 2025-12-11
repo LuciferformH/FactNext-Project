@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import userImg from '../assets/images/user1.png'
+import userImg from '../assets/images/uploadFile.png'
 import noImg from '../assets/images/no-img.png'
 import './Blogs.css'
 

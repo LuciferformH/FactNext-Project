@@ -1,6 +1,7 @@
 import React from 'react'
 import './Modal.css'
 import demoImg from '../assets/images/demo.jpg'
+import noImg from '../assets/images/no-img.png'
 import './Bookmarks.css'
 
 const Bookmarks = ({ show, bookmarks, onClose, onSelectArticle, onDeleteBookmark }) => {
@@ -16,7 +17,7 @@ const Bookmarks = ({ show, bookmarks, onClose, onSelectArticle, onDeleteBookmark
         <h2 className="bookmarks-heading">Bookmarked News</h2>
         <div className="bookmarks-list">
           {bookmarks.map((article, index) => (
-            <div className="bookmark-item" key={index} onClick={() => onSelectArticle(article)}>
+            <div className="bookmark-item" key={article.id || index} onClick={() => onSelectArticle(article)}>
               <img src={article.image || noImg} alt={article.title} />
               <h3>{article.title}</h3>
               <span
